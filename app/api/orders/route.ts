@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
   }
 
   let totalAmount = 0;
-  const validatedItems = [];
+  const validatedItems = [] as any[];
 
   // 1. Validate all items and calculate total amount first
   for (const item of items) {
@@ -50,7 +50,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let selectedOption = null;
+    // Input validation
+    const qty = Number(item.quantity ?? 1);
+    if (!Number.isInteger(qty) || qty <= 0) {
+      return err(`Số lượng không hợp lệ cho "${product.title}"`, 400);
+    }
+
+    let selectedOption = null as any;
     if (product.options && product.options.length > 0) {
       if (!item.optionId) {
         return err(`Vui lòng chọn loại cho sản phẩm "${product.title}".`, 400);
@@ -59,14 +65,14 @@ export async function POST(request: NextRequest) {
       if (!selectedOption) {
         return err(`Loại sản phẩm không hợp lệ cho "${product.title}".`, 400);
       }
-      if (selectedOption.stock < item.quantity) {
+      if (selectedOption.stock < qty) {
         return err(
           `Không đủ hàng cho "${product.title}". Chỉ còn ${selectedOption.stock}.`,
           400
         );
       }
     } else {
-      if (product.stock && product.stock < item.quantity) {
+      if (product.stock && product.stock < qty) {
         return err(
           `Không đủ hàng cho "${product.title}". Chỉ còn ${product.stock}.`,
           400
@@ -79,8 +85,38 @@ export async function POST(request: NextRequest) {
       return err(`Giá sản phẩm không hợp lệ cho "${product.title}".`, 400);
     }
 
-    totalAmount += unitPrice * item.quantity;
-    validatedItems.push({ ...item, product, selectedOption, unitPrice });
+    totalAmount += unitPrice * qty;
+    validatedItems.push({
+      ...item,
+      quantity: qty,
+      product,
+      selectedOption,
+      unitPrice,
+    });
+  }
+
+  // 2. Kiểm tra tồn kho nhà cung cấp (best-effort)
+  try {
+    for (const it of validatedItems) {
+      const kioskToken =
+        it.selectedOption?.kioskToken || process.env.TAPHOAMMO_KIOSK_TOKEN;
+      const supplier = new TapHoaMMOClient({ kioskToken });
+      const stockInfo = await supplier.getStock();
+      if (stockInfo) {
+        const s = Array.isArray(stockInfo)
+          ? (stockInfo[0] as any)
+          : (stockInfo as any);
+        const available = parseInt(String(s?.stock ?? "0"), 10);
+        if (!isNaN(available) && available < it.quantity) {
+          return err(
+            `Nhà cung cấp không đủ hàng cho "${it.product.title}". Còn ${available}, yêu cầu ${it.quantity}.`,
+            409
+          );
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("Bỏ qua kiểm tra tồn kho nhà cung cấp do lỗi:", e);
   }
 
   // 2. Check user balance
@@ -125,7 +161,6 @@ export async function POST(request: NextRequest) {
         createdAt: new Date(),
         updatedAt: new Date(),
         selectedOptionId: item.optionId,
-        checkoutId: checkoutId,
       };
       dataStore.createOrder(order);
       createdOrders.push(order);

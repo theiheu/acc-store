@@ -63,7 +63,6 @@ export async function GET(
       category: adminProduct.category,
       options: adminProduct.options,
       stock: adminProduct.stock,
-      sold: adminProduct.sold,
       isActive: adminProduct.isActive,
       createdAt: adminProduct.createdAt,
       updatedAt: adminProduct.updatedAt,

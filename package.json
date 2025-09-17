@@ -11,7 +11,10 @@
     "typecheck": "tsc --noEmit",
     "cleanup:categories": "node scripts/run-cleanup.js",
     "cleanup:data-only": "node scripts/cleanup-categories.js",
-    "cleanup:code-only": "node scripts/cleanup-code-references.js"
+    "cleanup:code-only": "node scripts/cleanup-code-references.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:mock-flow": "cross-env MOCK_TAPHOAMMO=false TAPHOAMMO_BASE_URL=http://127.0.0.1:34567 TAPHOAMMO_USER_TOKEN=5IW7SDUBIE00LNXVX9MMSE5W4ZZRRE4S5SX6 TAPHOAMMO_KIOSK_TOKEN=HXIQL5HMUN55ZFQJQMX4 vitest run src/tests/purchase.flow.spec.ts"
   },
   "dependencies": {
     "@types/chart.js": "^4.0.1",
@@ -42,6 +45,9 @@
     "eslint": "^9",
     "eslint-config-next": "15.4.6",
     "tailwindcss": "^4.1.11",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^1.6.0",
+    "vite-tsconfig-paths": "^4.3.2",
+    "cross-env": "^7.0.3"
   }
 }
