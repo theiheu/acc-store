@@ -4,8 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "dev:mobile": "next dev --turbopack -H 0.0.0.0",
     "build": "next build",
     "start": "next start",
+    "start:mobile": "next start -H 0.0.0.0",
+    "share": "node scripts/show-local-url.js",
+    "dev:share": "concurrently --kill-others \"npm:dev:mobile\" \"npm:share\"",
     "lint": "next lint",
     "lint:strict": "next lint",
     "typecheck": "tsc --noEmit",
@@ -48,6 +52,9 @@
     "typescript": "^5",
     "vitest": "^1.6.0",
     "vite-tsconfig-paths": "^4.3.2",
-    "cross-env": "^7.0.3"
+    "cross-env": "^7.0.3",
+    "ip": "^2.0.1",
+    "qrcode-terminal": "^0.12.0",
+    "concurrently": "^8.2.2"
   }
 }
